@@ -5,11 +5,11 @@
 
 ## Links
 
-**A successful run of your pipeline** (Actions tab → the green run → copy the address):
+**A successful run of your pipeline** (Actions tab → the green run → copy the address): https://github.com/jy3469-glitch/data-infra-project/actions/runs/45367172822/workflow
 
-**A deliberately failed run** (Run workflow with "Break the data on purpose" ticked → the red run → copy the address):
+**A deliberately failed run** (Run workflow with "Break the data on purpose" ticked → the red run → copy the address): https://github.com/jy3469-glitch/data-infra-project/actions/runs/45366577131/workflow
 
-**Your table on MotherDuck:** `course.main.____________`
+**Your table on MotherDuck:** `course.main.pops_311_clean`
 
 ## Reflections
 
