@@ -87,7 +87,7 @@ def flatten(rows):
 
 
 # ----------------------------------------------------------------------------
-# Step 1: EXTRACT, one function per kind of API
+# Step 1: EXTRACT, one function per kind of API 
 # ----------------------------------------------------------------------------
 def extract_socrata(src):
     """NYC Open Data and most city portals: pages of up to 1,000 rows, using $limit and $offset."""

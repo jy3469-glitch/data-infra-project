@@ -12,7 +12,7 @@
 # =============================================================================
 
 [project]
-name = "heat_complaints"        # a short name: lowercase, no spaces
+name = "pops_311"        # a short name: lowercase, no spaces
 
 
 # -----------------------------------------------------------------------------
@@ -27,14 +27,35 @@ type = "socrata"                # "socrata" for NYC Open Data and most city port
 url = "https://data.cityofnewyork.us/resource/erm2-nwe9.json"
 
 # The columns to keep (use the names that --preview shows you)
-columns = ["unique_key", "created_date", "complaint_type", "borough", "incident_zip"]
+columns = [  
+    "unique_key",
+    "created_date",
+    "closed_date",
+    "agency",
+    "complaint_type",
+    "descriptor",
+    "descriptor_2",
+    "resolution_description",
+    "resolution_action_updated_date",
+    "status",
+    "borough",
+    "incident_address",
+    "incident_zip",
+    "bbl",
+    "community_board",
+    "latitude",
+    "longitude"
+    ]
 
 # Optional: only some rows. Leave as "" to take everything.
-filter = "complaint_type = 'HEAT/HOT WATER'"
+filter = """
+borough = 'MANHATTAN'
+AND descriptor = 'Privately Owned Public Space/Non-Compliance'
+"""
 
 # Optional: only recent rows. Remove these two lines to take all dates.
-date_column = "created_date"
-days_back = 3
+# date_column = "created_date"
+# days_back = 3
 
 max_rows = 20000                # a safety limit on how many rows to fetch
 
@@ -82,49 +103,85 @@ sql  = "SELECT CASE WHEN max(created_date) >= now()::TIMESTAMP - INTERVAL 3 DAY 
 #    Next week's AI app answers questions from these tables.
 # -----------------------------------------------------------------------------
 
-# (a) The clean table: one row per complaint
 [[tables]]
-name = "heat_complaints"
-sql  = """
-SELECT unique_key, created_date, created_date::DATE AS created_day, borough, incident_zip
+name = "pops_311_clean"
+sql = """
+SELECT *,
+    created_date::DATE AS created_day,
+    DATE_TRUNC('month', created_date)::DATE AS created_month,
+    EXTRACT(YEAR FROM created_date)::INTEGER AS created_year,
+    CASE
+        WHEN status = 'Closed'
+        AND closed_date IS NOT NULL
+        AND closed_date >= created_date
+        THEN DATE_DIFF('minute', created_date, closed_date) / 1440.0
+        ELSE NULL
+    END AS days_to_close
 FROM raw
-WHERE borough <> 'UNSPECIFIED'      -- can't be placed in a borough: dropped on purpose
 """
 
-# (b) A trend: complaints per borough per day
 [[tables]]
-name = "heat_by_borough_day"
-sql  = """
-SELECT borough, created_day, count(*) AS complaints
-FROM heat_complaints
-GROUP BY borough, created_day
+name = "pops_311_monthly"
+sql = """
+SELECT
+    created_month,
+    COUNT(*) AS total_complaints,
+    COUNT(*) FILTER (
+        WHERE status = 'Closed'
+    ) AS closed_complaints
+FROM pops_311_clean
+GROUP BY created_month
+ORDER BY created_month
 """
 
-# (c) Key metrics: one row per borough
 [[tables]]
-name = "heat_borough_summary"
-sql  = """
-SELECT borough,
-       count(*)                                             AS total_complaints,
-       round(count(*) / count(DISTINCT created_day), 1)     AS avg_per_day,
-       round(100.0 * count(*) / sum(count(*)) OVER (), 1)   AS pct_of_city,
-       count(DISTINCT incident_zip)                         AS zip_codes_affected
-FROM heat_complaints
-GROUP BY borough
+name = "pops_311_locations"
+sql = """
+SELECT
+    UPPER(TRIM(incident_address)) AS address,
+    incident_zip,
+    COUNT(*) AS total_complaints,
+    MIN(created_date)::DATE AS first_complaint,
+    MAX(created_date)::DATE AS latest_complaint,
+    COUNT(DISTINCT created_year) AS years_with_complaints
+FROM pops_311_clean
+WHERE incident_address IS NOT NULL
+AND TRIM(incident_address) <> ''
+GROUP BY 1, 2
 ORDER BY total_complaints DESC
 """
 
-# (d) A ranking: the 20 ZIP codes with the most complaints
 [[tables]]
-name = "heat_top_zips"
-sql  = """
-SELECT incident_zip, borough, count(*) AS complaints
-FROM heat_complaints
+name = "pops_311_status"
+sql = """
+SELECT
+    status,
+    COUNT(*) AS total_complaints,
+    ROUND(
+        100.0 * COUNT(*) / SUM(COUNT(*)) OVER (),
+        2
+    ) AS pct_of_complaints,
+    ROUND(AVG(days_to_close), 2) AS avg_days_to_close,
+    ROUND(MEDIAN(days_to_close), 2) AS median_days_to_close
+FROM pops_311_clean
+GROUP BY status
+ORDER BY total_complaints DESC
+"""
+
+[[tables]]
+name = "pops_311_top_zips"
+sql = """
+SELECT
+    incident_zip,
+    COUNT(*) AS total_complaints
+FROM pops_311_clean
 WHERE incident_zip IS NOT NULL
-GROUP BY incident_zip, borough
-ORDER BY complaints DESC
+AND TRIM(incident_zip) <> ''
+GROUP BY incident_zip
+ORDER BY total_complaints DESC
 LIMIT 20
 """
+
 
 
 # -----------------------------------------------------------------------------
@@ -133,23 +190,72 @@ LIMIT 20
 #    tables above. The answers print in the run log. Try your findings here!
 # -----------------------------------------------------------------------------
 [[report]]
-question = "Which borough has the most heat complaints?"
+question = "How many POPS complaints have been reported each year?"
 sql = """
-SELECT borough, total_complaints, avg_per_day, pct_of_city
-FROM heat_borough_summary
+SELECT
+    created_year,
+    COUNT(*) AS total_complaints
+FROM pops_311_clean
+GROUP BY created_year
+ORDER BY created_year
+"""
+
+[[report]]
+question = "Which calendar months have the most POPS complaints?"
+sql = """
+SELECT
+    EXTRACT(MONTH FROM created_month)::INTEGER AS month_number,
+    STRFTIME(created_month, '%B') AS month_name,
+    SUM(total_complaints) AS total_complaints
+FROM pops_311_monthly
+GROUP BY 1, 2
 ORDER BY total_complaints DESC
 """
 
 [[report]]
-question = "Which five ZIP codes are hardest hit?"
-sql = "SELECT incident_zip, borough, complaints FROM heat_top_zips ORDER BY complaints DESC LIMIT 5"
-
-[[report]]
-question = "How many complaints came in each day, citywide?"
+question = "Which addresses have the most recurring complaints?"
 sql = """
-SELECT created_day, sum(complaints)::INT AS complaints
-FROM heat_by_borough_day
-GROUP BY created_day
-ORDER BY created_day
+SELECT *
+FROM pops_311_locations
+ORDER BY total_complaints DESC
+LIMIT 10
 """
 
+[[report]]
+question = "What are the complaint statuses and processing times?"
+sql = """
+SELECT *
+FROM pops_311_status
+"""
+
+[[report]]
+question = "Which ZIP codes have the most POPS complaints?"
+sql = """
+SELECT *
+FROM pops_311_top_zips
+ORDER BY total_complaints DESC
+LIMIT 10
+"""
+
+[[report]]
+question = "What specific complaint details are available?"
+sql = """
+SELECT
+    descriptor_2,
+    COUNT(*) AS total_complaints
+FROM pops_311_clean
+GROUP BY descriptor_2
+ORDER BY total_complaints DESC
+"""
+
+[[report]]
+question = "What are the most common agency responses?"
+sql = """
+SELECT
+    resolution_description,
+    COUNT(*) AS total_complaints
+FROM pops_311_clean
+GROUP BY resolution_description
+ORDER BY total_complaints DESC
+LIMIT 10
+"""

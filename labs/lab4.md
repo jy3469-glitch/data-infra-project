@@ -16,13 +16,16 @@
 Answer in a few sentences each. Specific beats long.
 
 **1. Your checks.** Which of your checks would you be most worried to see fail, and what would go wrong for a user of your app if bad data got through?
+I would be most concerned about the unique identifier and descriptor checks failing. Duplicate records or unrelated complaints could inflate complaint counts and mislead users when identifying locations with recurring POPS-related issues.
 
 **2. Run it twice.** What happens to your MotherDuck table if your pipeline runs twice in one day? How do you know?
+The pipeline replaces existing MotherDuck tables rather than appending new records, using CREATE OR REPLACE TABLE. Running the pipeline multiple times does not accumulate duplicate records. The results may change if the source data is updated between runs.
 
 **3. Your schedule.** How often does your source actually update? Is daily the right schedule for it, and would you take a full copy or only what's new?
+NYC 311 data is updated daily, so a daily refresh is appropriate. I would take a full snapshot because the filtered dataset is relatively small and existing complaints may receive updated statuses or closure dates.
 
-**4. What leaves your control.** Next week an AI model will see your table's description and users' questions. Is there anything in your data, or anything a user might type, that shouldn't be sent to a free AI service? Why or why not?
-
+**4. What leaves your control.** Next week an AI model will see your table's description and users' questions. Is there anything in your data, or anything a user might type, that shouldn't be sent to a free AI service? Why or why not? 
+It is already based on publicly available 311 service request records. It seems there is nothing user shouldn't type in a normal occasion.
 ---
 
 ## Set up your secrets (once)
