@@ -1,70 +1,92 @@
-# Data dictionary
+# Data dictionary · EXAMPLE (NYC 311 heat complaints, class demo)
 
-This file describes the tables your pipeline publishes. Copy the Columns section once per table. In Session 5, an AI model will read it to write SQL
-against your data, so a clear description here means better answers there. Write it for a
-smart reader who has never seen your data.
+<!-- A filled-in version of data_dictionary.md. Example values are illustrative. -->
 
-## The table
+## Part 1 · About the project
 
-**Table name on MotherDuck:** `course.main.course.main.pops_311_clean`
+**Project:** Heat and hot water complaints made to NYC 311 in the last 7 days, by borough and ZIP code.
 
-**One row is:** (the grain, e.g. "one country in one year")
- One POPS-related 311 service request in Manhattan.
-**Source:** (API name and link to its documentation)
-https://dev.socrata.com/foundry/data.cityofnewyork.us/erm2-nwe9
-**Refreshed:** (e.g. "daily at 6 AM New York time by GitHub Actions; a full snapshot of the last 14 days")
-Daily by GitHub Actions. A full snapshot of matching records from January 2020 to the present, replacing the previous table.
-**Removed on purpose:** (rows the pipeline drops, and why, e.g. "regions like 'World', so averages count countries only")
-Complaints outside Manhattan and complaints whose descriptor is not "Privately Owned Public Space/Non-Compliance" are excluded during extraction.
-## Columns
+**Source:** NYC Open Data, 311 Service Requests (dataset erm2-nwe9), https://data.cityofnewyork.us/resource/erm2-nwe9.json
+
+**Refreshed:** Daily at about 6 AM New York time by GitHub Actions. Each run replaces every table with the last 7 days of complaints, so older days drop off.
+
+**Removed on purpose:** Complaints with borough "UNSPECIFIED", because they can't be placed in a borough. Only complaint type "HEAT/HOT WATER" is kept.
+
+---
+
+## Part 2 · The tables
+
+### Table 1: `course.main.heat_complaints`
+
+**What it is:** The clean table
+
+**One row is:** one complaint
+
+**Built from:** raw
 
 | Column | Type | What it means | Units or allowed values | Example |
-table_name	column_name	data_type	is_nullable
-pops_311_clean	unique_key	BIGINT	YES
-pops_311_clean	created_date	TIMESTAMP	YES
-pops_311_clean	closed_date	TIMESTAMP	YES
-pops_311_clean	agency	VARCHAR	YES
-pops_311_clean	complaint_type	VARCHAR	YES
-pops_311_clean	descriptor	VARCHAR	YES
-pops_311_clean	resolution_description	VARCHAR	YES
-pops_311_clean	resolution_action_updated_date	TIMESTAMP	YES
-pops_311_clean	status	VARCHAR	YES
-pops_311_clean	borough	VARCHAR	YES
-pops_311_clean	incident_address	VARCHAR	YES
-pops_311_clean	incident_zip	VARCHAR	YES
-pops_311_clean	bbl	VARCHAR	YES
-pops_311_clean	community_board	VARCHAR	YES
-pops_311_clean	latitude	DOUBLE	YES
-pops_311_clean	longitude	DOUBLE	YES
-pops_311_clean	descriptor_2	INTEGER	YES
-pops_311_clean	created_day	TIMESTAMP	YES
-pops_311_clean	created_month	TIMESTAMP	YES
-pops_311_clean	created_year	INTEGER	YES
-pops_311_clean	days_to_close	DOUBLE	YES
-pops_311_locations	address	VARCHAR	YES
-pops_311_locations	incident_zip	VARCHAR	YES
-pops_311_locations	total_complaints	BIGINT	YES
-pops_311_locations	first_complaint	TIMESTAMP	YES
-pops_311_locations	latest_complaint	TIMESTAMP	YES
-pops_311_locations	years_with_complaints	BIGINT	YES
-pops_311_monthly	created_month	TIMESTAMP	YES
-pops_311_monthly	total_complaints	BIGINT	YES
-pops_311_monthly	closed_complaints	BIGINT	YES
-pops_311_status	status	VARCHAR	YES
-pops_311_status	total_complaints	BIGINT	YES
-pops_311_status	pct_of_complaints	DOUBLE	YES
-pops_311_status	avg_days_to_close	DOUBLE	YES
-pops_311_status	median_days_to_close	DOUBLE	YES
-pops_311_top_zips	incident_zip	VARCHAR	YES
-pops_311_top_zips	total_complaints	BIGINT	YES
+|---|---|---|---|---|
+| unique_key | text | The city's ID for the complaint | unique; never repeated | 63012345 |
+| created_date | timestamp | When the complaint was made | New York time | 2026-11-15 21:42:00 |
+| created_day | date | The day the complaint was made | date only | 2026-11-15 |
+| borough | text | Borough of the building | BRONX, BROOKLYN, MANHATTAN, QUEENS, STATEN ISLAND | BRONX |
+| incident_zip | text | ZIP code of the building | 5 digits; can be empty | 10467 |
 
+### Table 2: `course.main.heat_by_borough_day`
 
-## What this data can't tell you
+**What it is:** A trend
 
-(2–3 limits: years not covered, places missing, how values are estimated, anything a user might wrongly assume)
+**One row is:** one borough on one day
 
-## Example questions it can answer
+**Built from:** heat_complaints
 
-1.How many POPS-related complaints have been reported since 2020?
-2.What administrative responses are most frequently recorded?
-3.Which complaints are currently open?
+| Column | Type | What it means | Units or allowed values | Example |
+|---|---|---|---|---|
+| borough | text | Borough | the five boroughs | BROOKLYN |
+| created_day | date | Day | last 7 days | 2026-11-15 |
+| complaints | integer | Heat complaints in that borough that day | count | 412 |
+
+### Table 3: `course.main.heat_borough_summary`
+
+**What it is:** Key metrics
+
+**One row is:** one borough, over the last 7 days
+
+**Built from:** heat_complaints
+
+| Column | Type | What it means | Units or allowed values | Example |
+|---|---|---|---|---|
+| borough | text | Borough | the five boroughs | BRONX |
+| total_complaints | integer | All heat complaints in the 7 days | count | 3,420 |
+| avg_per_day | number | Average complaints per day | count per day, 1 decimal | 488.6 |
+| pct_of_city | number | This borough's share of all complaints in the city | percent, 0–100; the five add to 100 | 31.4 |
+| zip_codes_affected | integer | ZIP codes with at least one complaint | count | 25 |
+
+### Table 4: `course.main.heat_top_zips`
+
+**What it is:** A ranking
+
+**One row is:** one ZIP code (top 20 only)
+
+**Built from:** heat_complaints
+
+| Column | Type | What it means | Units or allowed values | Example |
+|---|---|---|---|---|
+| incident_zip | text | ZIP code | 5 digits | 10467 |
+| borough | text | Borough the ZIP is in | the five boroughs | BRONX |
+| complaints | integer | Heat complaints in that ZIP in the 7 days | count | 298 |
+
+---
+
+## Part 3 · What this data can't tell you
+
+1. Only the last 7 days. It can't show last winter or compare years.
+2. A complaint is a call, not a confirmed problem. Several tenants in one building can complain about the same outage.
+3. Counts aren't adjusted for population or number of buildings, so bigger boroughs will naturally have more.
+
+## Part 4 · Example questions it can answer
+
+1. Which borough had the most heat complaints this week? (heat_borough_summary)
+2. What share of complaints came from the Bronx? (heat_borough_summary)
+3. Which five ZIP codes were hardest hit? (heat_top_zips)
+4. Were complaints rising or falling over the week in Brooklyn? (heat_by_borough_day)
