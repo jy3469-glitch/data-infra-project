@@ -52,4 +52,4 @@ The calendar month with the most POPS complaints is August 2026, which recorded 
 
 Every question sends your question, your table descriptions and some result rows to Google's free Gemini tier. In 2–3 sentences: is that acceptable for your data? What would you change before using this app with non-public data?
 
-Since this is public data, it is fine to be shared with the answer and also okay to be used in Google's model training. However, if users put thier sensitive information, it will not be protected. If this was using non-public data, I would restrict the answer to not show the SQL and the rows. Also, I'd used the paid version of Gemini to prevent the data being used for training.
+Since this is public data, it is fine to be shared with the answer and also okay to be used in Google's model training. However, if users put their sensitive information, it will not be protected. If this was using non-public data, I would restrict the answer to not show the SQL and the rows. Also, I'd use the paid version of Gemini to prevent the data being used for training.
