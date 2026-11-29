@@ -26,8 +26,8 @@ examples = [
 extra_instructions = """
 Every row is a Manhattan POPS complaint, so never filter on borough, agency, complaint_type or descriptor.
 Give result columns clear, self-explanatory names.
+Counts are whole numbers: when you add up counts with SUM, cast the result to INTEGER, for example SUM(total_complaints)::INTEGER AS total_complaints.
 """
-
 
 
 # The AI model. Free-tier Gemini models as of November 2026 (Google changes limits often):
