@@ -10,17 +10,25 @@
 # =============================================================================
 
 # What people see at the top of your app
-title       = "NYC heat complaints, this week"
-description = "Ask about heat and hot water complaints made to NYC 311 in the last 7 days."
+title       = "NYC POPS complaints"
+description = "Ask about 311 complaints that privately owned public spaces (POPS) in Manhattan aren't following their rules, from 2020 to today."
 
 # Three to five questions your app answers well. They show up as buttons.
 # Tip: start with the findings from docs/findings.md.
+
 examples = [
-  "Which borough had the most heat complaints this week?",
-  "What share of complaints came from the Bronx?",
-  "Which five ZIP codes were hardest hit?",
-  "How many complaints came in each day, citywide?",
+  "What are the complaint statuses and processing times?",
+  "How many POPS complaints have been reported each year?",
+  "Which calendar months have the most POPS complaints?",
+  "Which five ZIP codes have the most POPS complaints?",
 ]
+
+extra_instructions = """
+Every row is a Manhattan POPS complaint, so never filter on borough, agency, complaint_type or descriptor.
+Give result columns clear, self-explanatory names.
+"""
+
+
 
 # The AI model. Free-tier Gemini models as of November 2026 (Google changes limits often):
 #   "gemini-3.5-flash-lite"  roughly 15 questions a minute, a few hundred a day (default)
