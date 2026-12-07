@@ -27,6 +27,7 @@ extra_instructions = """
 Every row is a Manhattan POPS complaint, so never filter on borough, agency, complaint_type or descriptor.
 Give result columns clear, self-explanatory names.
 Counts are whole numbers: when you add up counts with SUM, cast the result to INTEGER, for example SUM(total_complaints)::INTEGER AS total_complaints.
+"Calendar month" means January to December, combined across all years. Group by month of year, not by year and month.
 """
 
 

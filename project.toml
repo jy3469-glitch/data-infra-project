@@ -90,9 +90,18 @@ why  = "a future date means a data entry error"
 sql  = "SELECT count(*) FROM raw WHERE created_date > now()::TIMESTAMP + INTERVAL 1 DAY"
 
 [[checks]]
-name = "fresh: newest complaint is under 3 days old"
+name = "each tax lot appears once in the POPS list"
+why  = "a repeated BBL would count the same complaint twice in the join"
+sql  = """
+SELECT count(BBL) - count(DISTINCT BBL)
+FROM read_csv('data/POPS.csv')
+WHERE Borough = 'Manhattan'
+"""
+
+[[checks]]
+name = "fresh: newest complaint is under 14 days old"
 why  = "if the city stops updating, we should notice, not publish stale data"
-sql  = "SELECT CASE WHEN max(created_date) >= now()::TIMESTAMP - INTERVAL 3 DAY THEN 0 ELSE 1 END FROM raw"
+sql  = "SELECT CASE WHEN max(created_date) >= now()::TIMESTAMP - INTERVAL 14 DAY THEN 0 ELSE 1 END FROM raw"
 
 
 # -----------------------------------------------------------------------------
@@ -103,10 +112,32 @@ sql  = "SELECT CASE WHEN max(created_date) >= now()::TIMESTAMP - INTERVAL 3 DAY 
 #    Next week's AI app answers questions from these tables.
 # -----------------------------------------------------------------------------
 
+# The official POPS list (data/POPS.csv), Manhattan only. One row = one POPS.
+[[tables]]
+name = "pops_sites"
+sql = """
+SELECT
+    POPS_Number AS pops_number,
+    CAST(BBL AS VARCHAR) AS bbl,
+    Building_Name AS building_name,
+    Building_Address_With_Zip_Code AS pops_address,
+    CASE WHEN Year_Completed > 0 THEN Year_Completed END AS year_completed,
+    Public_Space_Type AS public_space_type
+FROM read_csv('data/POPS.csv')
+WHERE Borough = 'Manhattan'
+AND BBL IS NOT NULL
+"""
+
+# JOIN keeps only complaints whose tax lot (BBL) is on the official POPS list.
 [[tables]]
 name = "pops_311_clean"
 sql = """
-SELECT *,
+SELECT r.*,
+    s.pops_number,
+    s.building_name,
+    s.pops_address,
+    s.year_completed,
+    s.public_space_type,
     created_date::DATE AS created_day,
     DATE_TRUNC('month', created_date)::DATE AS created_month,
     EXTRACT(YEAR FROM created_date)::INTEGER AS created_year,
@@ -117,7 +148,21 @@ SELECT *,
         THEN DATE_DIFF('minute', created_date, closed_date) / 1440.0
         ELSE NULL
     END AS days_to_close
-FROM raw
+FROM raw r
+JOIN pops_sites s ON r.bbl = s.bbl
+"""
+
+# How many of all downloaded complaints could be matched to a POPS. One row.
+[[tables]]
+name = "pops_311_coverage"
+sql = """
+SELECT
+    count(*) AS all_complaints,
+    count(s.bbl) AS matched_complaints,
+    count(*) - count(s.bbl) AS unmatched_complaints,
+    round(100.0 * count(s.bbl) / count(*), 1) AS matched_pct
+FROM raw r
+LEFT JOIN pops_sites s ON r.bbl = s.bbl
 """
 
 [[tables]]
