@@ -21,6 +21,7 @@ examples = [
   "How many POPS complaints have been reported each year?",
   "Which calendar months have the most POPS complaints?",
   "Which five ZIP codes have the most POPS complaints?",
+  "Where are the POPS with complaints?",
 ]
 
 extra_instructions = """
@@ -28,6 +29,8 @@ Every row is a Manhattan POPS complaint, so never filter on borough, agency, com
 Give result columns clear, self-explanatory names.
 Counts are whole numbers: when you add up counts with SUM, cast the result to INTEGER, for example SUM(total_complaints)::INTEGER AS total_complaints.
 "Calendar month" means January to December, combined across all years. Group by month of year, not by year and month.
+The first numeric column must be the count. Return years as text and use a bar chart for them. Return month names, without month numbers.
+For maps, return one row per POPS: AVG(latitude) AS latitude, AVG(longitude) AS longitude, pops_address, and COUNT(*)::VARCHAR AS complaints. Return no other numeric columns. Order by COUNT(*) DESC.
 """
 
 
