@@ -48,4 +48,4 @@ Each question, the table descriptions and up to 50 result rows go to Google's fr
 
 ## AI use
 
-I used Claude to review the pipeline, test how complaints match the POPS list, coverage table and uniqueness check. The app itself uses Gemini to write SQL and explain results.
+I used Claude to review the pipeline, test how complaints match the POPS list, write the SQL for the join, add the course's chart and map version of the app, and help to find which part of document to write and fix. The app itself uses Gemini to write SQL and explain results.
