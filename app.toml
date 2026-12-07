@@ -11,7 +11,7 @@
 
 # What people see at the top of your app
 title       = "NYC POPS complaints"
-description = "Ask about 311 complaints that privately owned public spaces (POPS) in Manhattan aren't following their rules, from 2020 to today."
+description = "Ask about 311 complaints that privately owned public spaces (POPS) in Manhattan aren't following their rules, from 2020 to today. Only complaints that match an official POPS tax lot are included: 778 of 1,203 as of December 6, 2026."
 
 # Three to five questions your app answers well. They show up as buttons.
 # Tip: start with the findings from docs/findings.md.

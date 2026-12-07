@@ -6,7 +6,7 @@ Next week you'll ask your AI app these questions and check whether it gets the s
 ## Finding 1
 
 **What I found** (one or two sentences, with a number):
-Of the 1,188 POPS-related service requests, 1,159 (97.56%) were classified as closed. Closed requests with valid closure dates had a mean closure time of 15.89 days and a median of 7.22 days.
+Of the 778 complaints that match an official POPS, 751 (96.53%) are closed. Closed complaints with valid closing dates took 19.16 days on average, with a median of 10.59 days.
 
 **From table:** `course.main.pops_311_status`
 
@@ -28,8 +28,8 @@ WHERE status = 'Closed';
 ## Finding 2
 
 **What I found:**
-POPS report is increasing annually before 2025. However, already 244 complaints have been recorded, even though this year is not yet completed.
-**From table:** `course.main.pops_monthly`
+POPS complaints rose every year from 2020 (64) to 2024 (175), then fell to 107 in 2025. 2026 already has 185, the most of any year, even though the year is not over.
+**From table:** `course.main.pops_311_monthly`
 
 **The query or row that shows it:**
 
@@ -47,8 +47,8 @@ ORDER BY year;
 ## Finding 3
 
 **What I found:** 
-The most complaints were reported on August it seems the number of complaints follows the number of users, as user volume depends on how good the weather is.
-**From table:** `course.main.311_monthly`
+Across all years, August has the most complaints (102), followed by July (97) and September (84). One possible reason is that more people use these spaces in warm weather, but this data has no visitor counts to test that.
+**From table:** `course.main.pops_311_monthly`
 
 **The query or row that shows it:**
 
@@ -68,4 +68,4 @@ Which calendar months have the most POPS complaints?
 
 ## What this data can't tell you
 
-One limit a reader should know before trusting these findings (missing places, short time span, how values are collected):
+Only complaints whose tax lot matches the official Manhattan POPS list are counted: 778 of 1,203 (64.7%) on December 6, 2026. The other 425 had no tax lot or a lot that is not on the list, and a few of them may be about real POPS. A complaint is also a report, not a confirmed violation.

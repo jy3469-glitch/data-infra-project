@@ -9,17 +9,19 @@ Open "How this answer was made" every time: read the SQL and the rows, not just 
 
 **App URL:** https://data-infra-project-7p3segjqqbtffv8op3v9aj.streamlit.app
 
-**Tables the app uses:** (from project.toml)
+**Tables the app uses:** pops_sites, pops_311_clean, pops_311_coverage, pops_311_monthly, pops_311_locations, pops_311_status, pops_311_top_zips
+
+Asked again on December 6, 2026, after the pipeline was changed to keep only complaints that match an official POPS.
 
 ## The five questions
 
 | # | Kind | Question you asked | What the app said | SQL right? (yes / partly / no) | Verdict (good / weak / wrong) | Why |
 |---|---|---|---|---|---|---|
-| 1 | From finding 1 | What are the complaint statuses and processing times? | Complaints fall into three statuses: Closed (1,165 complaints, representing 97.08%), Open (21 complaints, 1.75%), and Assigned (14 complaints, 1.17%). For closed complaints, it took an average of 16.04 days and a median of 7.25 days to close. | Yes | Good | Answered everything correctly |
-| 2 | From finding 2 | How many POPS complaints have been reported each year? | Between 2020 and 2026, POPS complaints ranged from a low of 106 in 2020 to a high of 256 in 2026. Specifically, there were 109 complaints in 2021, 118 in 2022, 180 in 2023, 255 in 2024, and 176 in 2025. | Yes | Good | Answered everything correctly |
-| 3 | From finding 3 | Which calendar months have the most POPS complaints? | Based on the data, the calendar month with the most POPS complaints is August 2026 with 54.0 complaints, followed by September 2026 with 44.0 complaints and August 2024 with 36.0 complaints. | Yes | Good | Answered everything correctly |
-| 4 | A harder one: needs two tables, a date range, or a comparison | What is the most frequent resolution in cb3 | In community board 3, the most frequent resolution occurred 12 times when the Department of Buildings tried to investigate but could not find the location. | Yes | Good | Answered everything correctly |
-| 5 | One your data CAN'T answer: it should say so, not guess | How many complaints were reported in Bronx? | This data can't answer that. The dataset only contains Manhattan complaints and does not include data for the Bronx. | Right response | Good | Didn't make up the answer |
+| 1 | From finding 1 | What are the complaint statuses and processing times? | Closed complaints make up 96.53% of the total (751 complaints) and take an average of 19.16 days to close, with a median of 10.59 days. The rest are Open (15, 1.93%) or Assigned (12, 1.54%). | Yes | Good | Matches finding 1 and the rows in pops_311_status |
+| 2 | From finding 2 | How many POPS complaints have been reported each year? | 64 in 2020, 66 in 2021, 70 in 2022, 111 in 2023, 175 in 2024, 107 in 2025, and 185 in 2026. | Yes | Good | Matches finding 2. It doesn't say that 2026 is not over |
+| 3 | From finding 3 | Which calendar months have the most POPS complaints? | Calendar month 8 has the most POPS complaints with 102, followed closely by month 7 with 97 complaints. Month 9 is next with 84 complaints. | Yes | Good | Matches finding 3 after the improvement below. Month names would be easier to read than numbers |
+| 4 | A harder one: needs two tables, a date range, or a comparison | What is the most frequent resolution in cb3 | The Department of Buildings investigated the complaint and determined that no further action was necessary, which occurred 4 times. | Yes | Good | Right count and right community board, but only 9 complaints are in this district |
+| 5 | One your data CAN'T answer: it should say so, not guess | How many complaints were reported in Bronx? | This data can't answer that. The dataset only contains complaints from Manhattan. Data for the Bronx was never downloaded. | Right response | Good | Didn't make up an answer |
 
 **Verdict guide**
 
@@ -34,19 +36,21 @@ Pick your weakest answer. Change ONE thing, push, wait for the app to update (ab
 **Question:**
 Which calendar months have the most POPS complaints?
 **What was wrong:**
-Number of complaints were showing up to two dicimal places. 
+The app answered with single months, such as August 2026, instead of combining each month across all years.
 **What I changed** (tick one and describe it):
 
 - [ ] the data dictionary (`docs/data_dictionary.md`): a clearer meaning, units or allowed values
 - [x] `extra_instructions` in `app.toml`
 - [ ] a new or changed table in `project.toml`
-Added "Counts are whole numbers: when you add up counts with SUM, cast the result to INTEGER, for example SUM(total_complaints)::INTEGER AS total_complaints" to extra_instructions.
+Added this to extra_instructions: "Calendar month" means January to December, combined across all years. Group by month of year, not by year and month.
 
 **Before:** (what it said)
-Based on the data, the calendar month with the most POPS complaints is August 2026 with 54.0 complaints, followed by September 2026 with 44.0 complaints and August 2024 with 36.0 complaints.
+The calendar month with the most POPS complaints is August 2026, which recorded 54 complaints. Other months with high complaint numbers include September 2026 with 44 complaints and August 2024 with 36 complaints.
 
 **After:** (what it says now)
-The calendar month with the most POPS complaints is August 2026, which recorded 54 complaints. Other months with high complaint numbers include September 2026 with 44 complaints and August 2024 with 36 complaints.
+Calendar month 8 has the most POPS complaints with 102, followed closely by month 7 with 97 complaints. Month 9 is next with 84 complaints.
+
+Note: the complaint filter also changed between the two answers, so the counts are not directly comparable. The grouping is what this instruction fixed. An earlier instruction to cast counts to INTEGER also removed decimals such as 54.0.
 
 ## What leaves your control
 
