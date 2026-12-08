@@ -31,6 +31,8 @@ Counts are whole numbers: when you add up counts with SUM, cast the result to IN
 "Calendar month" means January to December, combined across all years. Group by month of year, not by year and month.
 The first numeric column must be the count. Return years as text and use a bar chart for them. Return month names, without month numbers.
 For maps, return one row per POPS: AVG(latitude) AS latitude, AVG(longitude) AS longitude, pops_address, and COUNT(*)::VARCHAR AS complaints. Return no other numeric columns. Order by COUNT(*) DESC.
+If the question asks about complaints per POPS, including together with POPS details such as year or type: start from pops_sites, LEFT JOIN pops_311_clean on bbl, and use COUNT(c.unique_key) so POPS with 0 complaints are kept. Group by pops_number. Return pops_address first, then the complaint count, then any details the user asked for. Any number other than the count, latitude and longitude must be cast to VARCHAR. Apply the user's threshold in HAVING. For averages across POPS, count per POPS first, then average, including the zeros. For an annual average, divide by the years since January 1, 2020, not since year_completed. For maps, leave out rows with no latitude or longitude.
+If the question is only about POPS and does not mention complaints: use pops_sites alone, do not join pops_311_clean, and do not return complaint counts. Return pops_address, building_name and year_completed, with year_completed cast to VARCHAR.
 """
 
 
