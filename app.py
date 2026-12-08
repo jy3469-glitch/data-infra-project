@@ -257,6 +257,9 @@ def chart_for(df, prefer=None):
     if df is None or len(df) < 2:
         return None
     df = df.copy()
+    for c in df.columns:
+        if "year" in str(c).lower() and pd.api.types.is_numeric_dtype(df[c]) and df[c].min() > 1900:
+            df[c] = df[c].astype("Int64").astype(str)
     nums = [c for c in df.columns if pd.api.types.is_numeric_dtype(df[c]) and not pd.api.types.is_bool_dtype(df[c])]
     dates = []
     for c in df.columns:
@@ -278,7 +281,7 @@ def chart_for(df, prefer=None):
             enc["color"] = alt.Color(series[0], title=series[0])
         return alt.Chart(df).mark_line(point=True).encode(**enc).properties(width="container", height=280)
     if (cats or dates) and len(df) <= 30 and prefer != "line":
-        x = (cats or dates)[0]
+        x = "pops_address" if "pops_address" in cats else (cats or dates)[0]
         return (alt.Chart(df).mark_bar().encode(
                     x=alt.X(x, sort=None, title=x), y=alt.Y(y, title=y), tooltip=list(df.columns))
                 .properties(width="container", height=280))
